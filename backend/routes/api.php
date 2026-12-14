@@ -30,6 +30,10 @@ use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\WarehouseController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\StockInventoryController;
+use App\Http\Controllers\Api\V1\TeamController;
+use App\Http\Controllers\Api\V1\TeamInvitationController;
+use App\Http\Controllers\Api\V1\InvitationController;
 
 Route::prefix('v1')->group(function (): void {
     Route::get('meta/countries', CountriesController::class)
@@ -55,6 +59,14 @@ Route::prefix('v1')->group(function (): void {
     Route::get('files/stock-entries/{entry}/document', [StockEntryDocumentController::class, 'show'])
         ->middleware(['signed', 'throttle:240,1'])
         ->name('stock-entries.document');
+
+        Route::get('invitations/{token}', [InvitationController::class, 'show'])
+        ->middleware('throttle:30,1')
+        ->name('invitations.show');
+
+    Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
+        ->middleware('throttle:10,1')
+        ->name('invitations.accept');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('register', RegisterController::class)
@@ -155,5 +167,28 @@ Route::prefix('v1')->group(function (): void {
             ->names('stock-transfers');
         Route::post('stock-transfers/{stock_transfer}/validate', [StockTransferController::class, 'validateTransfer'])->name('stock-transfers.validate');
         Route::post('stock-transfers/{stock_transfer}/cancel', [StockTransferController::class, 'cancel'])->name('stock-transfers.cancel');
+
+                Route::apiResource('stock-inventories', StockInventoryController::class)
+            ->only(['index', 'show', 'store', 'destroy'])
+            ->parameters(['stock-inventories' => 'stock_inventory'])
+            ->names('stock-inventories');
+        Route::put('stock-inventories/{stock_inventory}/lines', [StockInventoryController::class, 'saveCounts'])->name('stock-inventories.lines.save');
+        Route::post('stock-inventories/{stock_inventory}/lines', [StockInventoryController::class, 'addLine'])->name('stock-inventories.lines.add');
+        Route::delete('stock-inventories/{stock_inventory}/lines/{line}', [StockInventoryController::class, 'removeLine'])->name('stock-inventories.lines.remove');
+        Route::post('stock-inventories/{stock_inventory}/finish', [StockInventoryController::class, 'finish'])->name('stock-inventories.finish');
+        Route::post('stock-inventories/{stock_inventory}/reopen', [StockInventoryController::class, 'reopen'])->name('stock-inventories.reopen');
+        Route::post('stock-inventories/{stock_inventory}/validate', [StockInventoryController::class, 'validateInventory'])->name('stock-inventories.validate');
+
+
+                Route::get('team', [TeamController::class, 'index'])->name('team.index');
+        Route::get('team/events', [TeamController::class, 'events'])->name('team.events');
+        Route::patch('team/members/{member}', [TeamController::class, 'updateRole'])->name('team.members.role');
+        Route::post('team/members/{member}/suspend', [TeamController::class, 'suspend'])->name('team.members.suspend');
+        Route::post('team/members/{member}/reactivate', [TeamController::class, 'reactivate'])->name('team.members.reactivate');
+        Route::delete('team/members/{member}', [TeamController::class, 'destroy'])->name('team.members.destroy');
+        Route::get('team/invitations', [TeamInvitationController::class, 'index'])->name('team.invitations.index');
+        Route::post('team/invitations', [TeamInvitationController::class, 'store'])->name('team.invitations.store');
+        Route::post('team/invitations/{invitation}/resend', [TeamInvitationController::class, 'resend'])->name('team.invitations.resend');
+        Route::delete('team/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->name('team.invitations.destroy');
     });
 });

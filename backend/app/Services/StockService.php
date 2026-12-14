@@ -18,6 +18,9 @@ use App\Models\StockTransfer;
 use App\Models\StockTransferAllocation;
 use App\Models\StockTransferLine;
 use Illuminate\Support\Facades\Auth;
+use App\Models\StockInventory;
+use App\Models\StockInventoryAllocation;
+use App\Models\StockInventoryLine;
 
 class StockService
 {
@@ -293,6 +296,98 @@ class StockService
             'quantity' => $quantity,
             'unit_cost' => $unitCost,
             'stock_transfer_id' => $transfer->id,
+            'created_by' => auth()->id(),
+        ]);
+        $movement->save();
+    }
+
+        /**
+     * Retire du stock une quantité manquante constatée à l'inventaire, sur un lot donné.
+     */
+    public function adjustLoss(StockInventory $inventory, StockInventoryLine $line, StockLot $lot, string $quantity, string $currency): StockInventoryAllocation
+    {
+        $locked = StockLot::query()->lockForUpdate()->findOrFail($lot->id);
+
+        $locked->forceFill([
+            'quantity_remaining' => bcsub((string) $locked->quantity_remaining, $quantity, 3),
+        ])->save();
+
+        $value = Money::round(bcmul($quantity, (string) $locked->unit_cost, 9), Money::decimals($currency));
+
+        $allocation = (new StockInventoryAllocation)->forceFill([
+            'tenant_id' => $inventory->tenant_id,
+            'stock_inventory_line_id' => $line->id,
+            'lot_id' => $locked->id,
+            'direction' => 'out',
+            'quantity' => $quantity,
+            'unit_cost' => $locked->unit_cost,
+            'value' => $value,
+        ]);
+        $allocation->save();
+
+        $this->recordInventory('inventory_loss', $inventory, $locked, bcmul($quantity, '-1', 3), (string) $locked->unit_cost);
+
+        return $allocation;
+    }
+
+    /**
+     * Crée un lot d'ajustement pour un excédent constaté à l'inventaire.
+     */
+    public function adjustGain(
+        StockInventory $inventory,
+        StockInventoryLine $line,
+        string $quantity,
+        string $unitCost,
+        ?string $expiryDate,
+        string $receivedDate,
+        string $currency,
+    ): StockInventoryAllocation {
+        $value = Money::round(bcmul($quantity, $unitCost, 9), Money::decimals($currency));
+
+        $lot = (new StockLot)->forceFill([
+            'tenant_id' => $inventory->tenant_id,
+            'code' => sprintf('LOT-%06d', $this->sequences->next($inventory->tenant_id, 'lot')),
+            'article_id' => $line->article_id,
+            'warehouse_id' => $inventory->warehouse_id,
+            'stock_entry_line_id' => null,
+            'stock_inventory_line_id' => $line->id,
+            'lot_number' => null,
+            'received_date' => $receivedDate,
+            'expiry_date' => $expiryDate,
+            'quantity_initial' => $quantity,
+            'quantity_remaining' => $quantity,
+            'total_cost' => $value,
+            'unit_cost' => $unitCost,
+        ]);
+        $lot->save();
+
+        $allocation = (new StockInventoryAllocation)->forceFill([
+            'tenant_id' => $inventory->tenant_id,
+            'stock_inventory_line_id' => $line->id,
+            'lot_id' => $lot->id,
+            'direction' => 'in',
+            'quantity' => $quantity,
+            'unit_cost' => $unitCost,
+            'value' => $value,
+        ]);
+        $allocation->save();
+
+        $this->recordInventory('inventory_gain', $inventory, $lot, $quantity, $unitCost);
+
+        return $allocation;
+    }
+
+    private function recordInventory(string $type, StockInventory $inventory, StockLot $lot, string $quantity, string $unitCost): void
+    {
+        $movement = (new StockMovement)->forceFill([
+            'tenant_id' => $inventory->tenant_id,
+            'type' => $type,
+            'article_id' => $lot->article_id,
+            'warehouse_id' => $lot->warehouse_id,
+            'lot_id' => $lot->id,
+            'quantity' => $quantity,
+            'unit_cost' => $unitCost,
+            'stock_inventory_id' => $inventory->id,
             'created_by' => auth()->id(),
         ]);
         $movement->save();

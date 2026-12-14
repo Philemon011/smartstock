@@ -67,6 +67,7 @@ class LoginController extends Controller
 
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+                $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
         return (new MeResource($user->load('memberships.tenant')))->response();
     }

@@ -34,6 +34,7 @@ class MeResource extends JsonResource
                     'manage_stock' => $membership->role->canManageStock(),
                     'sell' => $membership->role->canSell(),
                     'transfer' => $membership->role->canTransfer(),
+                                        'manage_team' => $membership->role->canManageStructure(),
                     'view_costs' => $membership->role->canViewCosts(),
                 ],
                 'tenant' => [
