@@ -16,7 +16,7 @@ use function Illuminate\Support\defer;
 
 class RegisterController extends Controller
 {
-    private const NEUTRAL_MESSAGE = "Si cette adresse est valide, un email de confirmation vous a été envoyé. Ouvrez-le pour activer votre espace.";
+    private const NEUTRAL_MESSAGE = 'Si cette adresse est valide, un email de confirmation vous a été envoyé. Ouvrez-le pour activer votre espace.';
 
     public function __invoke(RegisterRequest $request, RegisterTenant $registerTenant): JsonResponse
     {
@@ -27,7 +27,9 @@ class RegisterController extends Controller
         if ($existing !== null) {
             // Même coût de calcul qu'une vraie inscription : le temps de réponse ne révèle pas l'existence du compte.
             Hash::make($data['password']);
-            defer(fn () => $existing->notify(new RegistrationAttemptNotification()));
+            if (! $existing->is_managed) {
+                defer(fn () => $existing->notify(new RegistrationAttemptNotification));
+            }
 
             return $this->neutralResponse();
         }

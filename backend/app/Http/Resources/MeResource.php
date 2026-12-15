@@ -25,6 +25,7 @@ class MeResource extends JsonResource
                 'name' => $this->name,
                 'email' => $this->email,
                 'email_verified_at' => $this->email_verified_at?->toIso8601String(),
+                'must_change_password' => (bool) $this->must_change_password,
             ],
             'memberships' => $this->memberships->map(fn (TenantUser $membership): array => [
                 'role' => $membership->role->value,
@@ -34,7 +35,7 @@ class MeResource extends JsonResource
                     'manage_stock' => $membership->role->canManageStock(),
                     'sell' => $membership->role->canSell(),
                     'transfer' => $membership->role->canTransfer(),
-                                        'manage_team' => $membership->role->canManageStructure(),
+                    'manage_team' => $membership->role->canManageStructure(),
                     'view_costs' => $membership->role->canViewCosts(),
                 ],
                 'tenant' => [

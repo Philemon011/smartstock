@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AlertController;
 use App\Http\Controllers\Api\V1\ArticleController;
 use App\Http\Controllers\Api\V1\ArticleImageController;
 use App\Http\Controllers\Api\V1\ArticleStockController;
+use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
 use App\Http\Controllers\Api\V1\Auth\ForgotPasswordController;
 use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CompanyProfileController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\Meta\CountriesController;
 use App\Http\Controllers\Api\V1\SaleController;
 use App\Http\Controllers\Api\V1\SaleMetaController;
@@ -24,16 +26,16 @@ use App\Http\Controllers\Api\V1\StockAvailabilityController;
 use App\Http\Controllers\Api\V1\StockEntryController;
 use App\Http\Controllers\Api\V1\StockEntryDocumentController;
 use App\Http\Controllers\Api\V1\StockExitController;
+use App\Http\Controllers\Api\V1\StockInventoryController;
 use App\Http\Controllers\Api\V1\StockMetaController;
 use App\Http\Controllers\Api\V1\StockTransferController;
 use App\Http\Controllers\Api\V1\SupplierController;
-use App\Http\Controllers\Api\V1\UnitController;
-use App\Http\Controllers\Api\V1\WarehouseController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\V1\StockInventoryController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TeamInvitationController;
-use App\Http\Controllers\Api\V1\InvitationController;
+use App\Http\Controllers\Api\V1\UnitController;
+use App\Http\Controllers\Api\V1\WarehouseController;
+use App\Http\Controllers\Api\V1\TeamAccountController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
     Route::get('meta/countries', CountriesController::class)
@@ -60,7 +62,7 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['signed', 'throttle:240,1'])
         ->name('stock-entries.document');
 
-        Route::get('invitations/{token}', [InvitationController::class, 'show'])
+    Route::get('invitations/{token}', [InvitationController::class, 'show'])
         ->middleware('throttle:30,1')
         ->name('invitations.show');
 
@@ -93,6 +95,10 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:reset-password')
             ->name('auth.password.reset');
 
+        Route::post('password/change', ChangePasswordController::class)
+            ->middleware(['auth:sanctum', 'throttle:10,1'])
+            ->name('auth.password.change');
+
         Route::post('logout', LogoutController::class)
             ->middleware('auth:sanctum')
             ->name('auth.logout');
@@ -102,7 +108,7 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('auth:sanctum')
         ->name('me');
 
-    Route::middleware(['auth:sanctum', 'tenant', 'tenant.writable'])->group(function (): void {
+        Route::middleware(['auth:sanctum', 'password.changed', 'tenant', 'tenant.writable'])->group(function (): void {
         Route::apiResource('warehouses', WarehouseController::class);
         Route::post('warehouses/{warehouse}/set-main', [WarehouseController::class, 'setMain'])->name('warehouses.set-main');
         Route::post('warehouses/{warehouse}/activate', [WarehouseController::class, 'activate'])->name('warehouses.activate');
@@ -168,7 +174,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('stock-transfers/{stock_transfer}/validate', [StockTransferController::class, 'validateTransfer'])->name('stock-transfers.validate');
         Route::post('stock-transfers/{stock_transfer}/cancel', [StockTransferController::class, 'cancel'])->name('stock-transfers.cancel');
 
-                Route::apiResource('stock-inventories', StockInventoryController::class)
+        Route::apiResource('stock-inventories', StockInventoryController::class)
             ->only(['index', 'show', 'store', 'destroy'])
             ->parameters(['stock-inventories' => 'stock_inventory'])
             ->names('stock-inventories');
@@ -179,8 +185,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('stock-inventories/{stock_inventory}/reopen', [StockInventoryController::class, 'reopen'])->name('stock-inventories.reopen');
         Route::post('stock-inventories/{stock_inventory}/validate', [StockInventoryController::class, 'validateInventory'])->name('stock-inventories.validate');
 
-
-                Route::get('team', [TeamController::class, 'index'])->name('team.index');
+        Route::get('team', [TeamController::class, 'index'])->name('team.index');
         Route::get('team/events', [TeamController::class, 'events'])->name('team.events');
         Route::patch('team/members/{member}', [TeamController::class, 'updateRole'])->name('team.members.role');
         Route::post('team/members/{member}/suspend', [TeamController::class, 'suspend'])->name('team.members.suspend');
@@ -190,5 +195,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('team/invitations', [TeamInvitationController::class, 'store'])->name('team.invitations.store');
         Route::post('team/invitations/{invitation}/resend', [TeamInvitationController::class, 'resend'])->name('team.invitations.resend');
         Route::delete('team/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->name('team.invitations.destroy');
+                Route::post('team/members', [TeamAccountController::class, 'store'])->name('team.members.store');
+        Route::post('team/members/{member}/reset-password', [TeamAccountController::class, 'resetPassword'])->name('team.members.reset-password');
     });
 });

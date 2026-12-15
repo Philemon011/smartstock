@@ -12,6 +12,7 @@ import {
   Tags,
   Truck,
   Users,
+  ClipboardCheck,
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
@@ -55,6 +56,7 @@ export const navGroups: NavGroup[] = [
       { href: "/stock-entries", label: "Entrées", icon: PackagePlus, ability: "manage_stock" },
       { href: "/stock-exits", label: "Sorties", icon: PackageMinus, ability: "manage_stock" },
             { href: "/stock-transfers", label: "Transferts", icon: ArrowLeftRight, ability: "transfer" },
+                  { href: "/stock-inventories", label: "Inventaires", icon: ClipboardCheck, ability: "manage_stock" },
       { href: "/alerts", label: "Alertes", icon: Bell, badge: "alerts" },
       { href: "/warehouses", label: "Entrepôts", icon: Warehouse },
     ],
