@@ -45,10 +45,11 @@ export type Membership = {
   role: MembershipRole;
   role_label: string;
   status: MembershipStatus;
-    abilities: {
+      abilities: {
     manage_stock: boolean;
     sell: boolean;
     transfer: boolean;
+    manage_team: boolean;
     view_costs: boolean;
   };
   tenant: TenantSummary;
@@ -59,6 +60,8 @@ export type SessionUser = {
   name: string;
   email: string;
   email_verified_at: string | null;
+  /** Vrai pour un compte créé par l'entreprise tant que le mot de passe provisoire n'a pas été changé. */
+  must_change_password: boolean;
 };
 
 export type Me = {

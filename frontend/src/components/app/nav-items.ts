@@ -11,6 +11,7 @@ import {
   ShoppingCart,
   Tags,
   Truck,
+  UserCog,
   Users,
   ClipboardCheck,
   Warehouse,
@@ -22,7 +23,7 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   /** Droit exigé, fourni par le serveur : l'entrée du menu n'apparaît que si la personne l'a. */
-    ability?: "manage_stock" | "sell" | "transfer";
+      ability?: "manage_stock" | "sell" | "transfer" | "manage_team";
   /** Pastille de compteur affichée à droite. */
   badge?: "alerts";
     /** Actif uniquement sur cette page exacte, pas sur ses sous-pages. */
@@ -71,6 +72,9 @@ export const navGroups: NavGroup[] = [
   },
     {
     label: "Paramètres",
-    items: [{ href: "/settings/company", label: "Entreprise", icon: Building2 }],
+        items: [
+      { href: "/settings/company", label: "Entreprise", icon: Building2 },
+      { href: "/settings/team", label: "Équipe", icon: UserCog, ability: "manage_team" },
+    ],
   },
 ];
