@@ -1,13 +1,18 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session/session-provider";
 import { pickerContentStyles } from "@/components/ui/control-styles";
 import { initials } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
+const ITEM_STYLES =
+  "flex h-9 cursor-pointer select-none items-center gap-2.5 rounded-sm px-3 text-sm text-foreground outline-none transition-colors duration-150 data-[highlighted]:bg-accent";
+
 export function UserMenu() {
+  const router = useRouter();
   const { session, signOut } = useSession();
 
   if (session.status !== "authenticated") {
@@ -17,7 +22,7 @@ export function UserMenu() {
   const { user } = session.me;
 
   return (
-      <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
@@ -44,10 +49,12 @@ export function UserMenu() {
 
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
 
-          <DropdownMenu.Item
-            onSelect={() => void signOut()}
-            className="flex h-9 cursor-pointer select-none items-center gap-2.5 rounded-sm px-3 text-sm text-foreground outline-none transition-colors duration-150 data-[highlighted]:bg-accent"
-          >
+          <DropdownMenu.Item onSelect={() => router.push("/account")} className={ITEM_STYLES}>
+            <UserRound className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+            Mon compte
+          </DropdownMenu.Item>
+
+          <DropdownMenu.Item onSelect={() => void signOut()} className={ITEM_STYLES}>
             <LogOut className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
             Se déconnecter
           </DropdownMenu.Item>

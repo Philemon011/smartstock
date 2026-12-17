@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { ForcedPasswordChange } from "@/components/account/forced-password-change";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { currentMembership } from "@/lib/session";
@@ -51,6 +52,11 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   }, [session.status, pathname, router]);
 
   if (session.status === "authenticated") {
+    // Un compte créé par l'entreprise doit d'abord choisir son propre mot de passe : le serveur refuse tout le reste.
+    if (session.me.user.must_change_password) {
+      return <ForcedPasswordChange />;
+    }
+
     return currentMembership(session.me) ? <>{children}</> : <NoAccess />;
   }
 

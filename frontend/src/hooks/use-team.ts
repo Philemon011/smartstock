@@ -69,9 +69,10 @@ export function useTeamMutations() {
       mutationFn: (input: { name: string; role: TeamRole }) => createManagedAccount(input),
       onSuccess: invalidate,
     }),
-    invite: useMutation({
+        invite: useMutation({
       mutationFn: (input: { email: string; role: TeamRole }) => createInvitation(input),
-      onSuccess: invalidate,
+      // Même en cas d'échec de l'envoi de l'email, l'invitation existe déjà : la liste doit la montrer.
+      onSettled: invalidate,
     }),
     resendInvitation: useMutation({ mutationFn: (id: string) => resendInvitation(id), onSuccess: invalidate }),
     revokeInvitation: useMutation({ mutationFn: (id: string) => revokeInvitation(id), onSuccess: invalidate }),

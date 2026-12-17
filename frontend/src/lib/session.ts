@@ -1,7 +1,12 @@
 import type { Me, Membership } from "@/lib/api/auth";
+import { readPreferredTenantId } from "@/lib/active-tenant";
 
 export function currentMembership(me: Me): Membership | null {
-  return me.memberships.find((membership) => membership.status === "active") ?? null;
+  const active = me.memberships.filter((membership) => membership.status === "active");
+  const preferred = readPreferredTenantId();
+
+  // L'entreprise choisie sur cet appareil, tant que la personne y a encore accès ; sinon la première.
+  return active.find((membership) => membership.tenant.id === preferred) ?? active[0] ?? null;
 }
 
 export function firstName(fullName: string): string {

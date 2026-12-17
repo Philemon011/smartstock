@@ -1,11 +1,14 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { Mail, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { useActiveMembership } from "@/components/session/session-provider";
+import { AddMemberSheet, type AddMode } from "@/components/team/add-member-sheet";
 import { CredentialsDialog, type CredentialsView } from "@/components/team/credentials-dialog";
+import { EventsPanel } from "@/components/team/events-panel";
+import { InvitationsPanel } from "@/components/team/invitations-panel";
 import {
   RemoveDialog,
   ResetPasswordDialog,
@@ -17,6 +20,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -26,11 +30,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useTeam, useTeamMutations } from "@/hooks/use-team";
+import { useInvitations, useTeam, useTeamMutations } from "@/hooks/use-team";
 import { ApiError } from "@/lib/api/client";
 import type { TeamMember } from "@/lib/api/team";
 import { formatDateTime } from "@/lib/format";
 import { pluralize } from "@/lib/session";
+
+type Tab = "members" | "invitations" | "history";
 
 type Dialog =
   | { type: "role"; member: TeamMember }
@@ -154,10 +160,13 @@ export function TeamView() {
   const allowed = abilities.manage_team;
 
   const query = useTeam(allowed);
+  const invitations = useInvitations(allowed);
   const mutations = useTeamMutations();
 
+  const [tab, setTab] = useState<Tab>("members");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [credentials, setCredentials] = useState<CredentialsView | null>(null);
+  const [add, setAdd] = useState<{ open: boolean; mode: AddMode }>({ open: false, mode: "email" });
 
   if (!allowed) {
     return (
@@ -169,7 +178,15 @@ export function TeamView() {
 
   const members = query.data?.data ?? [];
   const roles = query.data?.meta.assignable_roles ?? [];
+  const canInvite = query.data?.meta.can.invite ?? false;
+  const pendingCount = invitations.data?.length ?? 0;
   const busy = mutations.reactivate.isPending;
+
+  const tabs = [
+    { value: "members", label: "Membres" },
+    { value: "invitations", label: pendingCount > 0 ? `Invitations (${pendingCount})` : "Invitations" },
+    { value: "history", label: "Historique" },
+  ] as const;
 
   async function reactivate(member: TeamMember) {
     try {
@@ -190,33 +207,84 @@ export function TeamView() {
 
   const close = () => setDialog(null);
 
+  const addButton = canInvite ? (
+    <Button onClick={() => setAdd({ open: true, mode: "email" })}>
+      <UserPlus strokeWidth={1.5} aria-hidden />
+      Ajouter un membre
+    </Button>
+  ) : null;
+
   return (
     <div className="max-w-5xl space-y-8">
       <PageHeader
         title="Équipe"
         description="Les personnes qui ont accès à votre entreprise, et ce que chacune peut faire."
+        actions={addButton}
       />
 
-      {query.isPending ? (
-        <ListSkeleton />
-      ) : query.isError && !query.data ? (
-        <div className="space-y-4">
-          <Alert variant="danger" title="Impossible de charger l'équipe">
-            {errorMessage(query.error)}
-          </Alert>
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Réessayer
-          </Button>
-        </div>
-      ) : members.length === 0 ? (
-        <EmptyState icon={Users} title="Aucun membre" description="Votre équipe apparaîtra ici." />
-      ) : (
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">{pluralize(members.length, "membre", "membres")}</p>
-          <MemberTable members={members} busy={busy} handlers={handlers} />
-          <MemberCards members={members} busy={busy} handlers={handlers} />
-        </div>
-      )}
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <SegmentedControl label="Sections de l'équipe" options={tabs} value={tab} onChange={setTab} />
+      </div>
+
+      {tab === "members" ? (
+        query.isPending ? (
+          <ListSkeleton />
+        ) : query.isError && !query.data ? (
+          <div className="space-y-4">
+            <Alert variant="danger" title="Impossible de charger l'équipe">
+              {errorMessage(query.error)}
+            </Alert>
+            <Button variant="secondary" onClick={() => void query.refetch()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : members.length === 0 ? (
+          <EmptyState icon={Users} title="Aucun membre" description="Votre équipe apparaîtra ici." />
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{pluralize(members.length, "membre", "membres")}</p>
+            <MemberTable members={members} busy={busy} handlers={handlers} />
+            <MemberCards members={members} busy={busy} handlers={handlers} />
+
+            {canInvite && members.length === 1 ? (
+              <div className="flex flex-col gap-3 rounded-xl border border-dashed bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Vous êtes seul pour l&apos;instant. Invitez vos collaborateurs : chacun a son propre rôle et ses
+                  propres accès.
+                </p>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => setAdd({ open: true, mode: "email" })}>
+                    <Mail strokeWidth={1.5} aria-hidden />
+                    Inviter par email
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setAdd({ open: true, mode: "account" })}>
+                    <UserPlus strokeWidth={1.5} aria-hidden />
+                    Créer un compte
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )
+      ) : null}
+
+      {tab === "invitations" ? (
+        <InvitationsPanel canInvite={canInvite} onInvite={() => setAdd({ open: true, mode: "email" })} />
+      ) : null}
+
+      {tab === "history" ? <EventsPanel /> : null}
+
+      <AddMemberSheet
+        open={add.open}
+        onOpenChange={(open) => setAdd((current) => ({ ...current, open }))}
+        roles={roles}
+        initialMode={add.mode}
+        onInvited={() => setTab("invitations")}
+        onCreated={(view) => {
+          setTab("members");
+          setCredentials(view);
+        }}
+      />
 
       {dialog?.type === "role" ? (
         <RoleDialog key={dialog.member.id} member={dialog.member} roles={roles} onClose={close} />

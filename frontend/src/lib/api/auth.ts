@@ -116,3 +116,17 @@ export function resetPassword(payload: ResetPasswordPayload, signal?: AbortSigna
     signal,
   });
 }
+
+export type ChangePasswordPayload = {
+  current_password: string;
+  password: string;
+};
+
+/** Renvoie la session à jour. Les autres appareils de la personne sont déconnectés par le serveur. */
+export function changePassword(payload: ChangePasswordPayload, signal?: AbortSignal): Promise<Me> {
+  return apiRequest<Me>("/api/v1/auth/password/change", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
+}
