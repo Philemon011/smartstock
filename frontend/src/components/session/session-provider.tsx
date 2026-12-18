@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { fetchMe, logout, type Me, type Membership } from "@/lib/api/auth";
+import { setPreferredTenantId } from "@/lib/active-tenant";
 import { ApiError, setActiveTenantId, setUnauthenticatedHandler } from "@/lib/api/client";
 import { currentMembership } from "@/lib/session";
 
@@ -25,6 +26,8 @@ type SessionContextValue = {
     reload: () => void;
   /** Recharge la personne et ses entreprises sans repasser par l'écran de chargement. */
   refresh: () => Promise<void>;
+    /** Change d'entreprise active (la personne doit y avoir un accès actif) et relance l'affichage. */
+  switchTenant: (tenantId: string) => void;
   signOut: () => Promise<void>;
   signOutError: string | null;
   dismissSignOutError: () => void;
@@ -96,6 +99,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+
+    const switchTenant = useCallback((tenantId: string) => {
+    setPreferredTenantId(tenantId);
+    setActiveTenantId(tenantId);
+    // Un nouvel objet de session force chaque écran à relire l'entreprise active.
+    setSession((current) => (current.status === "authenticated" ? { ...current } : current));
+  }, []);
+
   const signOut = useCallback(async () => {
     setSignOutError(null);
 
@@ -120,9 +131,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const dismissSignOutError = useCallback(() => setSignOutError(null), []);
 
-    const value = useMemo(
-    () => ({ session, reload, refresh, signOut, signOutError, dismissSignOutError }),
-    [session, reload, refresh, signOut, signOutError, dismissSignOutError],
+      const value = useMemo(
+    () => ({ session, reload, refresh, switchTenant, signOut, signOutError, dismissSignOutError }),
+    [session, reload, refresh, switchTenant, signOut, signOutError, dismissSignOutError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -1,11 +1,12 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { LogOut, UserRound } from "lucide-react";
+import { Check, LogOut, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session/session-provider";
 import { pickerContentStyles } from "@/components/ui/control-styles";
-import { initials } from "@/lib/session";
+import { useSwitchTenant } from "@/hooks/use-switch-tenant";
+import { currentMembership, initials } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const ITEM_STYLES =
@@ -14,12 +15,15 @@ const ITEM_STYLES =
 export function UserMenu() {
   const router = useRouter();
   const { session, signOut } = useSession();
+  const switchTo = useSwitchTenant();
 
   if (session.status !== "authenticated") {
     return null;
   }
 
-  const { user } = session.me;
+  const { user, memberships } = session.me;
+  const activeId = currentMembership(session.me)?.tenant.id ?? null;
+  const switchable = memberships.filter((membership) => membership.status === "active");
 
   return (
     <DropdownMenu.Root modal={false}>
@@ -48,6 +52,41 @@ export function UserMenu() {
           </div>
 
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
+
+          {switchable.length > 1 ? (
+            <>
+              <DropdownMenu.Label className="px-3 pb-1 pt-2 text-xs font-medium text-subtle-foreground">
+                Entreprise
+              </DropdownMenu.Label>
+
+              {switchable.map((membership) => {
+                const isActive = membership.tenant.id === activeId;
+
+                return (
+                  <DropdownMenu.Item
+                    key={membership.tenant.id}
+                    onSelect={() => {
+                      if (isActive) return;
+
+                      // Le menu se ferme d'abord, puis on bascule : évite de bloquer la page.
+                      window.setTimeout(() => switchTo(membership), 50);
+                    }}
+                    className={ITEM_STYLES}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{membership.tenant.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{membership.role_label}</span>
+                    </span>
+                    {isActive ? (
+                      <Check className="size-4 shrink-0 text-primary" strokeWidth={2} aria-label="Entreprise active" />
+                    ) : null}
+                  </DropdownMenu.Item>
+                );
+              })}
+
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            </>
+          ) : null}
 
           <DropdownMenu.Item onSelect={() => router.push("/account")} className={ITEM_STYLES}>
             <UserRound className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />

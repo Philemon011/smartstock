@@ -5,6 +5,8 @@ import { PasswordChangeForm } from "@/components/account/password-change-form";
 import { useActiveMembership, useSession } from "@/components/session/session-provider";
 import { Badge } from "@/components/ui/badge";
 import { currentMembership } from "@/lib/session";
+import { Button } from "@/components/ui/button";
+import { useSwitchTenant } from "@/hooks/use-switch-tenant";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -18,6 +20,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export function AccountView() {
   const { session } = useSession();
   const active = useActiveMembership();
+  const switchTo = useSwitchTenant();
 
   if (session.status !== "authenticated") return null;
 
@@ -54,9 +57,14 @@ export function AccountView() {
                 <p className="mt-0.5 text-xs text-muted-foreground">{membership.role_label}</p>
               </div>
 
-              <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2">
                 {membership.tenant.id === activeId ? <Badge variant="success">Entreprise active</Badge> : null}
                 {membership.status === "suspended" ? <Badge variant="warning">Accès suspendu</Badge> : null}
+                {membership.tenant.id !== activeId && membership.status === "active" ? (
+                  <Button variant="secondary" size="sm" onClick={() => switchTo(membership)}>
+                    Utiliser cette entreprise
+                  </Button>
+                ) : null}
               </div>
             </li>
           ))}

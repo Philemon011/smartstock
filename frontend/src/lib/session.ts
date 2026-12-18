@@ -9,6 +9,17 @@ export function currentMembership(me: Me): Membership | null {
   return active.find((membership) => membership.tenant.id === preferred) ?? active[0] ?? null;
 }
 
+/**
+ * Vrai quand la personne a plusieurs entreprises actives et qu'aucune n'est encore choisie sur cet appareil
+ * (ou que celle qu'elle avait choisie n'est plus accessible).
+ */
+export function needsTenantChoice(me: Me): boolean {
+  const active = me.memberships.filter((membership) => membership.status === "active");
+  const preferred = readPreferredTenantId();
+
+  return active.length > 1 && !active.some((membership) => membership.tenant.id === preferred);
+}
+
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }

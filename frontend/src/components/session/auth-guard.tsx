@@ -4,9 +4,10 @@ import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { ForcedPasswordChange } from "@/components/account/forced-password-change";
+import { TenantChooser } from "@/components/account/tenant-chooser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { currentMembership } from "@/lib/session";
+import { currentMembership, needsTenantChoice } from "@/lib/session";
 import { useSession } from "./session-provider";
 
 function FullPageLoader() {
@@ -57,7 +58,16 @@ export function AuthGuard({ children }: { children: ReactNode }) {
       return <ForcedPasswordChange />;
     }
 
-    return currentMembership(session.me) ? <>{children}</> : <NoAccess />;
+    if (!currentMembership(session.me)) {
+      return <NoAccess />;
+    }
+
+    // Plusieurs entreprises et aucune choisie sur cet appareil : on demande avant d'ouvrir quoi que ce soit.
+    if (needsTenantChoice(session.me)) {
+      return <TenantChooser />;
+    }
+
+    return <>{children}</>;
   }
 
   if (session.status === "error") {
